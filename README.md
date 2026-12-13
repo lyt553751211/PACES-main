@@ -29,27 +29,53 @@ python run_paces.py --release-status
 
 ## 主入口与命令
 
-以下命令保留参考工程的命名和主要参数，用于说明实验接口。**在当前公开版本中，训练和评估命令均会提示未开放执行，不会创建模型、读取训练数据或写入训练结果。**
+研究工程的运行顺序为：数据预处理 → 预训练 DT → 预训练 RT → PACES 联合训练。DT、RT 的预训练命令沿用参考工程，最终训练使用 PACES-S 自改进策略。当前公开核验版未提供预处理和 DT/RT 运行脚本；最终训练入口保持上文说明的执行限制。
 
-PACES-S：论文第 4 节及算法 1 的主模型驱动自改进候选策略。
+### 1. 数据预处理
 
-```bash
-python run_paces.py --data_name Tenrec --augment_strategy bootstrap --target_return 1.0
-```
-
-PACES-R：随机候选对照的接口。公开方法模块在同一训练候选目录内随机采样，然后使用相同的课程筛选和模拟反馈步骤；这不等于已复现论文的历史对照数值。
+将 `QB-video.csv` 放入 `data/Tenrec/`。参考脚本按当前工作目录读写文件，因此先进入数据目录运行，完成后返回项目根目录：
 
 ```bash
-python run_paces.py --data_name Tenrec --augment_strategy random_exposed --target_return 1.0
+cd data/Tenrec
+python data_process_Tenrec.py
+cd ../..
 ```
 
-评估接口：
+### 2. 预训练 DT（推荐器）
 
 ```bash
-python run_paces.py --data_name Tenrec --do_eval --checkpoint output/PACES_best.pt
+python run_DT.py --data_name='Tenrec' --ckp=0 --batch_size=512 --epochs=400 --hidden_size=64 --lr=0.005 --dro_reg=0 --debias_evaluation_k=0 --use_exposure_data=0 --action_relabel
 ```
 
-上述 checkpoint 路径是接口示例，本版本未提供该权重。`--target_return` 是推断及候选生成时使用的目标回报条件，不代表测试结果。`--no_cuda` 保留 CPU 接口含义，也不会启用实验执行。
+### 3. 预训练 RT（用户模拟器）
+
+```bash
+python run_RT.py --data_name='Tenrec' --ckp=0 --batch_size=512 --epochs=400  --hidden_size=64 --lr=0.005 --dro_reg=0 --debias_evaluation_k=0 --use_exposure_data=0
+```
+
+### 4. 训练 PACES（自改进策略）
+
+联合训练过程包含在线反事实增强，最终训练接口如下：
+
+```bash
+python run_paces.py \
+    --data_name Tenrec \
+    --epochs 400 \
+    --batch_size 512 \
+    --hidden_size 64 \
+    --learning_rate 0.005 \
+    --lambda_val 0.03 \
+    --beta 0.01 \
+    --eta 0.01 \
+    --tau_max 0.5 \
+    --tau_min 0.1 \
+    --aug_ratio 0.6 \
+    --augment_strategy bootstrap \
+    --action_relabel \
+    --eval_freq 50
+```
+
+多行命令中的 `\` 是 Bash 续行符；在 PowerShell 中可将命令合并为一行。
 
 ## 主要参数与论文对应
 
