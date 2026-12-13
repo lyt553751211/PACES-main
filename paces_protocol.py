@@ -1,4 +1,4 @@
-"""Self-improving augmentation and common full-ranking evaluation for PACES."""
+"""PACES candidate generation, curriculum filtering and full-ranking metrics."""
 
 import random
 
@@ -31,6 +31,12 @@ def inference_batch(histories, desired_returns, args, popularity, device):
 @torch.no_grad()
 def generate_counterfactuals(model, simulator, original, catalog, popularity, threshold, args, device):
     """Apply Eqs. 18–21 before adding any generated event to a history."""
+    strategy = getattr(args, 'augment_strategy', 'bootstrap')
+    if strategy not in ('bootstrap', 'random_exposed'):
+        raise ValueError('Expected bootstrap or random_exposed candidate generation.')
+    catalog_ids = catalog.nonzero(as_tuple=True)[0]
+    if not catalog_ids.numel():
+        raise ValueError('Candidate generation requires a nonempty training catalog.')
     eligible = [sequence for sequence in original if len(sequence) > args.aug_length]
     budget = int(args.aug_ratio * sum(map(len, eligible))) // args.aug_length
     sampled = random.choices(eligible, k=budget) if budget else []
@@ -51,8 +57,13 @@ def generate_counterfactuals(model, simulator, original, catalog, popularity, th
                 [histories[i] for i in attempts], [remaining[i] for i in attempts],
                 args, popularity, device,
             )
-            scores = model.predict(**inputs, actions=actions[:, :-1], rtgs=rtgs)
-            proposed = scores.masked_fill(~catalog, -torch.inf).argmax(1)
+            if strategy == 'bootstrap':
+                scores = model.predict(**inputs, actions=actions[:, :-1], rtgs=rtgs)
+                proposed = scores.masked_fill(~catalog, -torch.inf).argmax(1)
+            else:
+                # Both policies use the same catalog, threshold and simulator.
+                choices = torch.randint(len(catalog_ids), (len(attempts),), device=device)
+                proposed = catalog_ids[choices]
             original_ids = torch.tensor(
                 [rows[i][offset - args.aug_length][0] for i in attempts], device=device
             )

@@ -31,3 +31,10 @@ __pycache__/
 *.jsonl
 *.docx
 *.pdf
+
+# Unreleased experiment material stays outside the public review package.
+/private/
+/private_experiments/
+/experiment_configs/
+/preprocessing/
+/benchmark_splits/
