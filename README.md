@@ -42,7 +42,7 @@ python run_DT.py --data_name='Tenrec' --ckp=0 --batch_size=512 --epochs=400 --hi
 ### 3. 预训练 RT（用户模拟器）
 
 ```bash
-python run_RT.py --data_name='Tenrec' --ckp=0 --batch_size=512 --epochs=400  --hidden_size=64 --lr=0.005 --dro_reg=0 --debias_evaluation_k=0 --use_exposure_data=0
+python run_RT.py --data_name='Tenrec' --ckp=0 --batch_size=512 --epochs=400  --hidden_size=64 --lr=0.005 --dro_reg=0 --debias_evaluation_k=0 --use_exposure_data=0 --simulator_type mlp --sim_hidden_size 64
 ```
 
 ### 4. 训练 PACES（自改进策略）
