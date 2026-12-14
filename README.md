@@ -120,7 +120,3 @@ python run_paces.py \
 论文第 4.5 节的集合包含关系和 RKHS 上界属于数学推导；源码展示其计算对象。方法级核验不证明这些定理，也不验证第 5 节的历史数值表。消融批量运行、其他基线、噪声与用户分组实验、实际耗时和显存测量的编排材料未公开。
 
 `RewardTransformer`、`VanillaGPT`、`RTAugmenter` 和 `AugDataset` 等保留类来自兼容研究接口。本稿第 4 节的方法路径以 `co_training.py`、`GPT`、`MLPUserSimulator` 和 `paces_protocol.py` 为准，具体函数见对照表。
-
-## 来源与引用
-
-实现保留了 [CaseRec 参考工程](https://github.com/ZiqiZhao1/CaseRec) 的部分组件，对应 [Zhao 等人的 SIGIR 2025 论文](https://doi.org/10.1145/3726302.3730005)。上游工程还引用了 [S³-Rec](https://github.com/RUCAIBox/CIKM2020-S3Rec) 和 [DebiasedSR_DRO](https://github.com/nancheng58/DebiasedSR_DRO)。Transformer 源码中的原 MIT 许可声明予以保留。
